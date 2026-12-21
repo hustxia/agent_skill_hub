@@ -1,0 +1,25 @@
+# 构建产物与依赖
+node_modules/
+dist/
+target/
+build/
+*.jar
+*.class
+*.log
+logs/
+
+# 编辑器 / 系统文件
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 代码生成器产物与本机备份
+.gen-artifacts/
+.gen-backup/
+.gen-verify/
+
+# 本地备份文件
+*.bak
+*.bak-*

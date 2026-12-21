@@ -1,0 +1,558 @@
+{
+  "systemName": "AI Agent 技能管理平台",
+  "systemDesc": "面向 AI Agent 生态的一站式技能（Skill）资产管理平台，覆盖技能资产、提示词模板、评测中心、智能体配置、编排工作流、安装分发、调用监控、审核治理、标签分类、知识文档与运营分析。",
+  "dbName": "agent_skill_hub",
+  "domains": [
+    {
+      "code": "skill",
+      "name": "技能资产",
+      "tables": [
+        {
+          "tableName": "skill_asset",
+          "tableComment": "技能资产",
+          "columns": [
+            ["skill_code", "varchar(64)", "技能编码"],
+            ["skill_name", "varchar(128)", "技能名称"],
+            ["category_id", "bigint", "所属分类"],
+            ["summary", "varchar(512)", "技能简介"],
+            ["description", "text", "技能详情"],
+            ["author", "varchar(64)", "作者"],
+            ["latest_version", "varchar(32)", "最新版本"],
+            ["license", "varchar(64)", "开源协议"],
+            ["status", "tinyint", "状态"],
+            ["install_count", "int", "安装次数"],
+            ["call_count", "int", "调用次数"],
+            ["rating", "decimal(3,2)", "综合评分"],
+            ["tags", "varchar(256)", "标签"],
+            ["published_at", "datetime", "发布时间"]
+          ]
+        },
+        {
+          "tableName": "skill_version",
+          "tableComment": "技能版本",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["version_no", "varchar(32)", "版本号"],
+            ["changelog", "text", "更新说明"],
+            ["package_path", "varchar(256)", "包路径"],
+            ["package_size", "int", "包大小"],
+            ["checksum", "varchar(128)", "校验和"],
+            ["status", "tinyint", "状态"],
+            ["published_at", "datetime", "发布时间"]
+          ]
+        },
+        {
+          "tableName": "skill_file",
+          "tableComment": "技能文件",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["version_id", "bigint", "版本ID"],
+            ["file_name", "varchar(128)", "文件名"],
+            ["file_path", "varchar(256)", "文件路径"],
+            ["file_type", "varchar(32)", "文件类型"],
+            ["file_size", "int", "文件大小"],
+            ["content_hash", "varchar(128)", "内容哈希"]
+          ]
+        },
+        {
+          "tableName": "skill_dependency",
+          "tableComment": "技能依赖",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["dep_name", "varchar(128)", "依赖名称"],
+            ["dep_version", "varchar(32)", "依赖版本"],
+            ["dep_type", "varchar(32)", "依赖类型"],
+            ["is_required", "tinyint", "是否必需"],
+            ["remark", "varchar(256)", "备注"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "prompt",
+      "name": "提示词模板",
+      "tables": [
+        {
+          "tableName": "prompt_template",
+          "tableComment": "提示词模板",
+          "columns": [
+            ["template_code", "varchar(64)", "模板编码"],
+            ["template_name", "varchar(128)", "模板名称"],
+            ["scene", "varchar(64)", "适用场景"],
+            ["model_type", "varchar(64)", "模型类型"],
+            ["content", "text", "模板内容"],
+            ["variables", "varchar(512)", "变量列表"],
+            ["version_no", "varchar(32)", "当前版本"],
+            ["status", "tinyint", "状态"],
+            ["usage_count", "int", "使用次数"]
+          ]
+        },
+        {
+          "tableName": "prompt_version",
+          "tableComment": "模板版本",
+          "columns": [
+            ["template_id", "bigint", "模板ID"],
+            ["version_no", "varchar(32)", "版本号"],
+            ["content", "text", "版本内容"],
+            ["change_note", "varchar(512)", "变更说明"],
+            ["is_active", "tinyint", "是否当前版本"],
+            ["operator_name", "varchar(64)", "操作人"]
+          ]
+        },
+        {
+          "tableName": "prompt_variable",
+          "tableComment": "模板变量",
+          "columns": [
+            ["template_id", "bigint", "模板ID"],
+            ["var_name", "varchar(64)", "变量名"],
+            ["var_type", "varchar(32)", "变量类型"],
+            ["default_value", "varchar(256)", "默认值"],
+            ["is_required", "tinyint", "是否必填"],
+            ["description", "varchar(256)", "变量说明"]
+          ]
+        },
+        {
+          "tableName": "prompt_example",
+          "tableComment": "模板示例",
+          "columns": [
+            ["template_id", "bigint", "模板ID"],
+            ["title", "varchar(128)", "示例标题"],
+            ["input_text", "text", "输入示例"],
+            ["output_text", "text", "输出示例"],
+            ["model_name", "varchar(64)", "使用模型"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "eval",
+      "name": "评测中心",
+      "tables": [
+        {
+          "tableName": "eval_dataset",
+          "tableComment": "评测集",
+          "columns": [
+            ["dataset_name", "varchar(128)", "评测集名称"],
+            ["skill_id", "bigint", "关联技能"],
+            ["description", "varchar(512)", "评测集说明"],
+            ["case_count", "int", "用例数量"],
+            ["status", "tinyint", "状态"],
+            ["owner", "varchar(64)", "负责人"]
+          ]
+        },
+        {
+          "tableName": "eval_case",
+          "tableComment": "评测用例",
+          "columns": [
+            ["dataset_id", "bigint", "评测集ID"],
+            ["input_text", "text", "输入内容"],
+            ["expected_output", "text", "期望输出"],
+            ["scoring_rule", "varchar(256)", "评分规则"],
+            ["difficulty", "varchar(32)", "难度"],
+            ["tags", "varchar(256)", "标签"]
+          ]
+        },
+        {
+          "tableName": "eval_task",
+          "tableComment": "评测任务",
+          "columns": [
+            ["task_name", "varchar(128)", "任务名称"],
+            ["dataset_id", "bigint", "评测集ID"],
+            ["skill_version", "varchar(32)", "技能版本"],
+            ["model_name", "varchar(64)", "评测模型"],
+            ["status", "tinyint", "任务状态"],
+            ["start_time", "datetime", "开始时间"],
+            ["end_time", "datetime", "结束时间"],
+            ["score", "decimal(5,2)", "综合得分"]
+          ]
+        },
+        {
+          "tableName": "eval_result",
+          "tableComment": "评测结果",
+          "columns": [
+            ["task_id", "bigint", "任务ID"],
+            ["case_id", "bigint", "用例ID"],
+            ["output_text", "text", "实际输出"],
+            ["score", "decimal(5,2)", "得分"],
+            ["passed", "tinyint", "是否通过"],
+            ["latency_ms", "int", "耗时毫秒"],
+            ["error_msg", "varchar(512)", "错误信息"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "agent",
+      "name": "智能体配置",
+      "tables": [
+        {
+          "tableName": "agent_profile",
+          "tableComment": "智能体档案",
+          "columns": [
+            ["agent_code", "varchar(64)", "智能体编码"],
+            ["agent_name", "varchar(128)", "智能体名称"],
+            ["avatar", "varchar(256)", "头像地址"],
+            ["description", "varchar(512)", "智能体描述"],
+            ["model_name", "varchar(64)", "使用模型"],
+            ["system_prompt", "text", "系统提示词"],
+            ["status", "tinyint", "状态"],
+            ["owner", "varchar(64)", "负责人"]
+          ]
+        },
+        {
+          "tableName": "agent_skill_bind",
+          "tableComment": "智能体技能绑定",
+          "columns": [
+            ["agent_id", "bigint", "智能体ID"],
+            ["skill_id", "bigint", "技能ID"],
+            ["version_no", "varchar(32)", "使用版本"],
+            ["is_enabled", "tinyint", "是否启用"],
+            ["priority", "int", "优先级"],
+            ["config_json", "text", "绑定配置"]
+          ]
+        },
+        {
+          "tableName": "agent_channel",
+          "tableComment": "智能体渠道",
+          "columns": [
+            ["agent_id", "bigint", "智能体ID"],
+            ["channel_type", "varchar(32)", "渠道类型"],
+            ["channel_name", "varchar(128)", "渠道名称"],
+            ["endpoint", "varchar(256)", "接入地址"],
+            ["status", "tinyint", "状态"],
+            ["last_heartbeat", "datetime", "最近心跳"]
+          ]
+        },
+        {
+          "tableName": "agent_model",
+          "tableComment": "模型配置",
+          "columns": [
+            ["model_name", "varchar(64)", "模型名称"],
+            ["provider", "varchar(64)", "模型提供商"],
+            ["base_url", "varchar(256)", "接口地址"],
+            ["api_key", "varchar(256)", "访问密钥"],
+            ["max_tokens", "int", "最大令牌数"],
+            ["temperature", "decimal(3,2)", "温度参数"],
+            ["status", "tinyint", "状态"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "flow",
+      "name": "编排工作流",
+      "tables": [
+        {
+          "tableName": "flow_definition",
+          "tableComment": "工作流定义",
+          "columns": [
+            ["flow_code", "varchar(64)", "流程编码"],
+            ["flow_name", "varchar(128)", "工作流名称"],
+            ["description", "varchar(512)", "流程说明"],
+            ["graph_json", "text", "流程图定义"],
+            ["version_no", "varchar(32)", "版本号"],
+            ["status", "tinyint", "状态"],
+            ["owner", "varchar(64)", "负责人"]
+          ]
+        },
+        {
+          "tableName": "flow_node",
+          "tableComment": "工作流节点",
+          "columns": [
+            ["flow_id", "bigint", "工作流ID"],
+            ["node_key", "varchar(64)", "节点标识"],
+            ["node_type", "varchar(32)", "节点类型"],
+            ["node_name", "varchar(128)", "节点名称"],
+            ["skill_id", "bigint", "关联技能"],
+            ["config_json", "text", "节点配置"],
+            ["pos_x", "int", "X坐标"],
+            ["pos_y", "int", "Y坐标"]
+          ]
+        },
+        {
+          "tableName": "flow_run",
+          "tableComment": "工作流执行",
+          "columns": [
+            ["flow_id", "bigint", "工作流ID"],
+            ["run_no", "varchar(64)", "执行编号"],
+            ["input_json", "text", "输入参数"],
+            ["output_json", "text", "输出结果"],
+            ["status", "tinyint", "执行状态"],
+            ["start_time", "datetime", "开始时间"],
+            ["end_time", "datetime", "结束时间"],
+            ["duration_ms", "int", "耗时毫秒"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "dist",
+      "name": "安装分发",
+      "tables": [
+        {
+          "tableName": "skill_install",
+          "tableComment": "技能安装",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["version_no", "varchar(32)", "安装版本"],
+            ["device_id", "bigint", "设备ID"],
+            ["client_type", "varchar(32)", "客户端类型"],
+            ["installed_at", "datetime", "安装时间"],
+            ["status", "tinyint", "状态"]
+          ]
+        },
+        {
+          "tableName": "skill_release",
+          "tableComment": "技能发布",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["release_no", "varchar(64)", "发布单号"],
+            ["release_channel", "varchar(64)", "发布渠道"],
+            ["release_note", "varchar(512)", "发布说明"],
+            ["status", "tinyint", "状态"],
+            ["released_at", "datetime", "发布时间"]
+          ]
+        },
+        {
+          "tableName": "client_device",
+          "tableComment": "客户端设备",
+          "columns": [
+            ["device_code", "varchar(64)", "设备编号"],
+            ["device_name", "varchar(128)", "设备名称"],
+            ["client_type", "varchar(32)", "客户端类型"],
+            ["os_version", "varchar(64)", "系统版本"],
+            ["last_online", "datetime", "最近在线"],
+            ["status", "tinyint", "状态"]
+          ]
+        },
+        {
+          "tableName": "dist_channel",
+          "tableComment": "分发渠道",
+          "columns": [
+            ["channel_code", "varchar(64)", "渠道编码"],
+            ["channel_name", "varchar(128)", "渠道名称"],
+            ["channel_type", "varchar(32)", "渠道类型"],
+            ["description", "varchar(512)", "渠道说明"],
+            ["status", "tinyint", "状态"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "call",
+      "name": "调用监控",
+      "tables": [
+        {
+          "tableName": "call_record",
+          "tableComment": "调用记录",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["agent_id", "bigint", "智能体ID"],
+            ["request_no", "varchar(64)", "请求编号"],
+            ["input_text", "text", "输入内容"],
+            ["output_text", "text", "输出内容"],
+            ["status", "tinyint", "调用状态"],
+            ["latency_ms", "int", "耗时毫秒"],
+            ["token_usage", "int", "令牌用量"],
+            ["called_at", "datetime", "调用时间"]
+          ]
+        },
+        {
+          "tableName": "call_stat",
+          "tableComment": "调用统计",
+          "columns": [
+            ["stat_date", "date", "统计日期"],
+            ["skill_id", "bigint", "技能ID"],
+            ["call_count", "int", "调用次数"],
+            ["success_count", "int", "成功次数"],
+            ["fail_count", "int", "失败次数"],
+            ["avg_latency", "int", "平均耗时"]
+          ]
+        },
+        {
+          "tableName": "call_error",
+          "tableComment": "调用异常",
+          "columns": [
+            ["call_id", "bigint", "调用记录ID"],
+            ["error_code", "varchar(32)", "错误码"],
+            ["error_msg", "varchar(512)", "错误信息"],
+            ["stack_trace", "text", "异常堆栈"],
+            ["occurred_at", "datetime", "发生时间"],
+            ["is_handled", "tinyint", "是否已处理"]
+          ]
+        },
+        {
+          "tableName": "alert_rule",
+          "tableComment": "告警规则",
+          "columns": [
+            ["rule_name", "varchar(128)", "规则名称"],
+            ["metric", "varchar(64)", "监控指标"],
+            ["threshold", "decimal(12,2)", "阈值"],
+            ["compare_op", "varchar(8)", "比较符"],
+            ["alert_level", "varchar(16)", "告警级别"],
+            ["notify_channel", "varchar(64)", "通知渠道"],
+            ["is_enabled", "tinyint", "是否启用"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "review",
+      "name": "审核治理",
+      "tables": [
+        {
+          "tableName": "review_submission",
+          "tableComment": "审核提交",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["version_no", "varchar(32)", "版本号"],
+            ["submitter", "varchar(64)", "提交人"],
+            ["submit_note", "varchar(512)", "提交说明"],
+            ["status", "tinyint", "审核状态"],
+            ["submitted_at", "datetime", "提交时间"]
+          ]
+        },
+        {
+          "tableName": "review_record",
+          "tableComment": "审核记录",
+          "columns": [
+            ["submission_id", "bigint", "提交单ID"],
+            ["reviewer", "varchar(64)", "审核人"],
+            ["result", "varchar(16)", "审核结果"],
+            ["comment", "varchar(512)", "审核意见"],
+            ["reviewed_at", "datetime", "审核时间"]
+          ]
+        },
+        {
+          "tableName": "risk_check",
+          "tableComment": "合规检查",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["check_type", "varchar(32)", "检查类型"],
+            ["check_result", "varchar(16)", "检查结果"],
+            ["risk_level", "varchar(16)", "风险等级"],
+            ["detail", "varchar(512)", "检查详情"],
+            ["checked_at", "datetime", "检查时间"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "taxonomy",
+      "name": "标签分类",
+      "tables": [
+        {
+          "tableName": "skill_category",
+          "tableComment": "技能分类",
+          "columns": [
+            ["parent_id", "bigint", "上级分类"],
+            ["category_name", "varchar(128)", "分类名称"],
+            ["category_code", "varchar(64)", "分类编码"],
+            ["icon", "varchar(128)", "分类图标"],
+            ["sort_no", "int", "排序"],
+            ["description", "varchar(256)", "分类说明"]
+          ]
+        },
+        {
+          "tableName": "skill_tag",
+          "tableComment": "技能标签",
+          "columns": [
+            ["tag_name", "varchar(64)", "标签名称"],
+            ["color", "varchar(16)", "标签颜色"],
+            ["tag_type", "varchar(32)", "标签类型"],
+            ["usage_count", "int", "使用次数"]
+          ]
+        },
+        {
+          "tableName": "skill_tag_rel",
+          "tableComment": "标签关联",
+          "columns": [
+            ["tag_id", "bigint", "标签ID"],
+            ["skill_id", "bigint", "技能ID"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "docs",
+      "name": "知识文档",
+      "tables": [
+        {
+          "tableName": "doc_article",
+          "tableComment": "技能文档",
+          "columns": [
+            ["title", "varchar(128)", "文档标题"],
+            ["skill_id", "bigint", "关联技能"],
+            ["doc_type", "varchar(32)", "文档类型"],
+            ["content", "text", "文档内容"],
+            ["author", "varchar(64)", "作者"],
+            ["view_count", "int", "浏览次数"],
+            ["status", "tinyint", "状态"],
+            ["published_at", "datetime", "发布时间"]
+          ]
+        },
+        {
+          "tableName": "doc_example",
+          "tableComment": "使用示例",
+          "columns": [
+            ["skill_id", "bigint", "关联技能"],
+            ["title", "varchar(128)", "示例标题"],
+            ["language", "varchar(32)", "编程语言"],
+            ["code_snippet", "text", "示例代码"],
+            ["description", "varchar(512)", "示例说明"],
+            ["sort_no", "int", "排序"]
+          ]
+        },
+        {
+          "tableName": "doc_faq",
+          "tableComment": "常见问题",
+          "columns": [
+            ["skill_id", "bigint", "关联技能"],
+            ["question", "varchar(256)", "问题"],
+            ["answer", "text", "回答"],
+            ["sort_no", "int", "排序"],
+            ["helpful_count", "int", "有用次数"]
+          ]
+        }
+      ]
+    },
+    {
+      "code": "analytics",
+      "name": "运营分析",
+      "tables": [
+        {
+          "tableName": "metric_daily",
+          "tableComment": "每日指标",
+          "columns": [
+            ["stat_date", "date", "统计日期"],
+            ["new_skills", "int", "新增技能数"],
+            ["active_agents", "int", "活跃智能体数"],
+            ["total_calls", "int", "总调用量"],
+            ["success_rate", "decimal(5,2)", "成功率"],
+            ["avg_latency", "int", "平均耗时"]
+          ]
+        },
+        {
+          "tableName": "rank_board",
+          "tableComment": "榜单排名",
+          "columns": [
+            ["board_type", "varchar(32)", "榜单类型"],
+            ["rank_no", "int", "排名"],
+            ["skill_id", "bigint", "技能ID"],
+            ["score", "decimal(10,2)", "榜单得分"],
+            ["period", "varchar(32)", "统计周期"]
+          ]
+        },
+        {
+          "tableName": "skill_favorite",
+          "tableComment": "技能收藏",
+          "columns": [
+            ["skill_id", "bigint", "技能ID"],
+            ["user_name", "varchar(64)", "收藏用户"],
+            ["favorited_at", "datetime", "收藏时间"]
+          ]
+        }
+      ]
+    }
+  ]
+}
