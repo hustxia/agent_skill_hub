@@ -1,0 +1,53 @@
+name: Sync Repo Metadata
+
+# 用 GitHub Actions 自带的 GITHUB_TOKEN 同步仓库 About / Topics，
+# 无需 Personal Access Token。推送本文件后自动运行一次，也可手动触发。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/repo-metadata.yml'
+
+permissions:
+  contents: read
+  administration: write
+
+jobs:
+  sync-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set About description and homepage
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          curl -sS -X PATCH \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$REPO" \
+            -d '{
+              "description": "AI Agent skill hub — manage skills, prompts, evals, agent orchestration, distribution and runtime analytics in one place. Spring Boot 3 + Vue 3 full-stack admin dashboard: 11 domains / 39 pages / 39 tables.",
+              "homepage": "https://github.com/hustxia/agent_skill_hub",
+              "has_issues": true,
+              "has_wiki": true
+            }'
+
+      - name: Set Topics (max 20, search-friendly)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          curl -sS -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$REPO/topics" \
+            -d '{"names": [
+              "ai-agent", "ai-agents", "agent-skills", "skills-marketplace",
+              "prompt-engineering", "agent-evaluation", "llm-ops",
+              "workflow-orchestration", "observability", "admin-dashboard",
+              "spring-boot", "springboot", "vue3", "vite", "element-plus",
+              "mybatis-plus", "mysql", "codegen", "low-code", "developer-tools"
+            ]}'
